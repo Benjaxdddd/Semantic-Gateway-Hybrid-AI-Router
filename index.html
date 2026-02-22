@@ -3,119 +3,327 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NEXUS OS - Terminal</title>
+    <title>NEXUS OS // Semantic Gateway</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Courier New', Courier, monospace; background-color: #0f172a; color: #e2e8f0; margin: 0; padding: 20px; display: flex; flex-direction: column; height: 100vh; box-sizing: border-box; }
-        #chat-box { flex-grow: 1; border: 1px solid #334155; border-radius: 8px; padding: 20px; overflow-y: auto; background-color: #1e293b; margin-bottom: 20px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
-        .message { margin-bottom: 15px; line-height: 1.5; }
-        .user-msg { color: #38bdf8; }
-        .ai-msg { color: #10b981; }
-        .system-alert { color: #f59e0b; font-style: italic; background-color: rgba(245, 158, 11, 0.1); padding: 5px 10px; border-left: 3px solid #f59e0b; margin: 10px 0; display: inline-block; }
-        .verified-fact { color: #a855f7; font-weight: bold; }
-        #input-area { display: flex; gap: 10px; }
-        input[type="text"] { flex-grow: 1; padding: 12px; border-radius: 6px; border: 1px solid #334155; background-color: #0f172a; color: white; font-family: inherit; font-size: 16px; outline: none;}
-        input[type="text"]:focus { border-color: #38bdf8; }
-        button { padding: 12px 24px; border-radius: 6px; border: none; background-color: #38bdf8; color: #0f172a; font-weight: bold; cursor: pointer; transition: background-color 0.2s; font-family: inherit;}
-        button:hover { background-color: #0ea5e9; }
-        .loader { display: inline-block; width: 12px; height: 12px; border: 2px solid #f59e0b; border-bottom-color: transparent; border-radius: 50%; display: none; animation: rotation 1s linear infinite; margin-right: 8px; vertical-align: middle;}
-        @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        :root {
+            --bg-dark: #020617;
+            --surface: #0f172a;
+            --primary: #38bdf8;
+            --secondary: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --accent: #a855f7;
+            --text-main: #f1f5f9;
+            --text-dim: #94a3b8;
+        }
+
+        * { box-sizing: border-box; transition: all 0.2s ease; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            background-image: radial-gradient(circle at top right, #1e1b4b, transparent);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 1100px;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            gap: 15px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #1e293b;
+        }
+
+        .logo {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            letter-spacing: -1px;
+            font-size: 1.2rem;
+            color: var(--primary);
+            text-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+        }
+
+        .status-bar {
+            display: flex;
+            gap: 15px;
+            font-size: 0.75rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .status-item { display: flex; align-items: center; gap: 6px; color: var(--text-dim); }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--secondary); box-shadow: 0 0 8px var(--secondary); }
+        .dot.pulse { animation: pulse 1.5s infinite; }
+        
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+        #chat-box {
+            flex-grow: 1;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 25px;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+
+        .message { margin-bottom: 24px; animation: fadeIn 0.3s ease-out; max-width: 95%; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            display: block;
+            letter-spacing: 1px;
+            color: var(--text-dim);
+        }
+
+        .user-msg { margin-left: auto; text-align: right; }
+        .user-msg .content { 
+            display: inline-block;
+            background: #1e293b;
+            padding: 12px 18px;
+            border-radius: 15px 15px 0 15px;
+            border-left: 3px solid var(--primary);
+            color: var(--primary);
+        }
+
+        /* --- ESTILOS DE RENDERIZADO MEJORADOS (Markdown) --- */
+        .ai-msg .content { color: #cbd5e1; line-height: 1.6; }
+        .content strong { color: var(--secondary); }
+        .content ul { padding-left: 20px; }
+        .content li { margin-bottom: 5px; }
+        
+        /* Tablas Dashboard */
+        .content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 0.85rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .content th {
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--primary);
+            text-align: left;
+            padding: 12px;
+            border-bottom: 2px solid var(--primary);
+        }
+        .content td {
+            padding: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Encabezados */
+        .content h1, .content h2, .content h3 {
+            color: var(--primary);
+            font-family: 'JetBrains Mono', monospace;
+            margin-top: 25px;
+            margin-bottom: 10px;
+            border-left: 3px solid var(--accent);
+            padding-left: 12px;
+        }
+
+        .fade-out-transition {
+            opacity: 0;
+            max-height: 0;
+            padding: 0;
+            margin: 0;
+            overflow: hidden;
+            transition: opacity 0.6s ease, max-height 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .system-alert {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid var(--warning);
+            color: var(--warning);
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            margin: 15px 0;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .agent-header {
+            color: var(--accent);
+            border-bottom: 1px dashed var(--accent);
+            padding-bottom: 5px;
+            margin-top: 25px;
+            margin-bottom: 15px;
+            font-weight: bold;
+            display: block;
+            font-family: 'JetBrains Mono', monospace;
+            text-transform: uppercase;
+        }
+
+        #input-container {
+            display: flex;
+            gap: 12px;
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid #1e293b;
+        }
+
+        input[type="text"] {
+            flex-grow: 1;
+            background: transparent;
+            border: none;
+            color: white;
+            font-family: inherit;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        button {
+            background: var(--primary); color: var(--bg-dark); border: none;
+            padding: 10px 20px; border-radius: 8px; font-weight: 700; cursor: pointer;
+            display: flex; align-items: center; gap: 8px;
+        }
+
+        button:disabled { background: #334155; cursor: not-allowed; }
+
+        .loader {
+            width: 18px; height: 18px; border: 2px solid var(--warning);
+            border-bottom-color: transparent; border-radius: 50%;
+            display: none; animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
 
-    <h2>NEXUS OS // Semantic Gateway</h2>
-    <div id="chat-box"></div>
-    
-    <div id="input-area">
-        <input type="text" id="prompt-input" placeholder="Ingresa tu consulta (ej. Cuál fue el revenue de Apple en 1982...)">
-        <button onclick="sendPrompt()" id="send-btn">Enviar</button>
+    <div id="app-container">
+        <header>
+            <div class="logo">NEXUS // OS v1.2</div>
+            <div class="status-bar">
+                <div class="status-item"><span class="dot pulse"></span> SEMANTIC_GATEWAY: ONLINE</div>
+                <div class="status-item" style="color:var(--accent)">MODE: HYBRID_INFERENCE</div>
+            </div>
+        </header>
+
+        <div id="chat-box">
+            <div class="message ai-msg">
+                <span class="label">System</span>
+                <div class="content">Sistemas inicializados. Esperando entrada técnica...</div>
+            </div>
+        </div>
+        
+        <div id="input-container">
+            <input type="text" id="prompt-input" placeholder="Comando o consulta técnica..." autocomplete="off">
+            <div class="loader" id="main-loader"></div>
+            <button onclick="sendPrompt()" id="send-btn">EJECUTAR</button>
+        </div>
     </div>
 
     <script>
         const chatBox = document.getElementById('chat-box');
         const inputField = document.getElementById('prompt-input');
         const sendBtn = document.getElementById('send-btn');
-        
-        // Un ID de sesión simple para mantener el historial en el backend
-        const sessionId = "user_" + Math.random().toString(36).substring(7);
+        const mainLoader = document.getElementById('main-loader');
+        const sessionId = "session_" + Math.random().toString(36).substring(7);
 
-        // Permitir enviar con Enter
-        inputField.addEventListener("keypress", function(event) {
-            if (event.key === "Enter") { event.preventDefault(); sendBtn.click(); }
-        });
+        inputField.addEventListener("keypress", (e) => { if (e.key === "Enter") sendPrompt(); });
 
         async function sendPrompt() {
             const prompt = inputField.value.trim();
             if (!prompt) return;
 
-            // Bloquear input mientras responde
-            inputField.value = '';
-            inputField.disabled = true;
+            inputField.value = ''; 
+            inputField.disabled = true; 
             sendBtn.disabled = true;
 
-            // Dibujar mensaje del usuario
-            appendMessage('user-msg', '> USER: ' + prompt);
+            appendMessage('user-msg', 'User', prompt);
             
-            // Contenedor para la respuesta de la IA
-            const aiContainer = document.createElement('div');
-            aiContainer.className = 'message ai-msg';
-            aiContainer.innerHTML = '> NEXUS: <span class="content"></span><span class="loader" id="current-loader"></span>';
-            chatBox.appendChild(aiContainer);
+            const aiDiv = document.createElement('div');
+            aiDiv.className = 'message ai-msg';
+            aiDiv.innerHTML = `<span class="label">Nexus OS</span><div class="content"></div>`;
+            chatBox.appendChild(aiDiv);
             
-            const contentSpan = aiContainer.querySelector('.content');
-            const loader = aiContainer.querySelector('.loader');
+            const contentDiv = aiDiv.querySelector('.content');
+            let localWrapper = document.createElement('div');
+            localWrapper.className = 'local-response-stream';
+            contentDiv.appendChild(localWrapper);
 
             try {
                 const response = await fetch('http://127.0.0.1:8000/v1/chat/completions', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'x-session-id': sessionId
-                    },
+                    headers: { 'Content-Type': 'application/json', 'x-session-id': sessionId },
                     body: JSON.stringify({ prompt: prompt })
                 });
 
                 const reader = response.body.getReader();
                 const decoder = new TextDecoder("utf-8");
+                let isEscalated = false;
+                let fullAgentMarkdown = ""; // Acumulador para el renderizado del Agente
 
                 while (true) {
                     const { done, value } = await reader.read();
                     if (done) break;
-                    
-                    const chunk = decoder.decode(value, { stream: true });
-                    
-                    // Lógica de Diseño Conductual: Interceptar las señales del backend para manipular la UI
-                    if (chunk.includes("*[Derivando a sistema LangGraph para verificación factual...]*")) {
-                        contentSpan.innerHTML += `<br><br><span class="system-alert">⚡ Interrupción por Incertidumbre. Derivando a Nodo RAG...</span><br>`;
-                        loader.style.display = 'inline-block'; // Mostrar spinner de "pensando"
-                        chatBox.scrollTop = chatBox.scrollHeight;
+                    let chunk = decoder.decode(value, { stream: true });
+
+                    if (chunk.includes("*[") && !isEscalated) {
+                        isEscalated = true;
+                        localWrapper.classList.add('fade-out-transition');
+                        
+                        const alertDiv = document.createElement('div');
+                        alertDiv.className = 'system-alert';
+                        alertDiv.innerHTML = `🚀 <b>PROTOCOLO:</b> Inconsistencia detectada. Escalando a Agent Nexus (70B)...`;
+                        contentDiv.appendChild(alertDiv);
+                        mainLoader.style.display = 'block';
                     } 
-                    else if (chunk.includes("[Dato verificado]:")) {
-                        loader.style.display = 'none'; // Ocultar spinner
-                        const cleanFact = chunk.replace("[Dato verificado]:", "").trim();
-                        contentSpan.innerHTML += `<span class="verified-fact"> [${cleanFact}]</span>`;
-                        chatBox.scrollTop = chatBox.scrollHeight;
+                    else if (chunk.includes("[Agent Nexus]:")) {
+                        mainLoader.style.display = 'none';
+                        
+                        // Extraemos y acumulamos el contenido del Agente
+                        let agentContent = chunk.split('[Agent Nexus]:')[1] || "";
+                        fullAgentMarkdown += agentContent;
+
+                        // Renderizado dinámico con Marked.js
+                        contentDiv.innerHTML = `
+                            <span class="agent-header">AGENT NEXUS // 70B - INFORME TÉCNICO GENERADO</span>
+                            <div class="markdown-body">${marked.parse(fullAgentMarkdown)}</div>
+                        `;
                     }
-                    else {
-                        // Flujo de texto normal
-                        contentSpan.innerHTML += chunk.replace(/\n/g, '<br>');
-                        chatBox.scrollTop = chatBox.scrollHeight;
+                    else if (!isEscalated) {
+                        localWrapper.innerHTML += chunk;
                     }
+                    chatBox.scrollTop = chatBox.scrollHeight;
                 }
             } catch (error) {
-                contentSpan.innerHTML += `<br><span style="color: red;">[Error de conexión con el Orquestador]</span>`;
+                contentDiv.innerHTML += `<br><span style="color: var(--error);">[FATAL: Gateway Link Lost]</span>`;
             } finally {
-                loader.style.display = 'none';
-                inputField.disabled = false;
-                sendBtn.disabled = false;
+                mainLoader.style.display = 'none';
+                inputField.disabled = false; 
+                sendBtn.disabled = false; 
                 inputField.focus();
             }
         }
 
-        function appendMessage(className, text) {
+        function appendMessage(className, label, text) {
             const div = document.createElement('div');
             div.className = 'message ' + className;
-            div.textContent = text;
+            div.innerHTML = `<span class="label">${label}</span><div class="content">${text}</div>`;
             chatBox.appendChild(div);
             chatBox.scrollTop = chatBox.scrollHeight;
         }
