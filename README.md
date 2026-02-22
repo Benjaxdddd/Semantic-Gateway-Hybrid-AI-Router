@@ -50,6 +50,6 @@ Una **entropía alta** indica que el modelo local está "adivinando" el siguient
 
 <div align="center">
 
-**Arquitecto:** Benjamin | **Versión:** 1.2.0 (Feb 2026)
+**Versión:** 1.2.0 On Going (Feb 2026)
 
 </div>
