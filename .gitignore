@@ -1,0 +1,16 @@
+```text
+# Entorno virtual
+nexus_env/
+__pycache__/
+*.pyc
+
+# Variables sensibles (Tavily, Groq, etc)
+.env
+
+# Archivos de modelos (¡Son muy pesados para GitHub!)
+*.gguf
+*.bin
+modelos/
+
+# Otros
+.vscode/

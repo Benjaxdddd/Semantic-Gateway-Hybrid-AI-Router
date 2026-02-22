@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS OS - Terminal</title>
+    <style>
+        body { font-family: 'Courier New', Courier, monospace; background-color: #0f172a; color: #e2e8f0; margin: 0; padding: 20px; display: flex; flex-direction: column; height: 100vh; box-sizing: border-box; }
+        #chat-box { flex-grow: 1; border: 1px solid #334155; border-radius: 8px; padding: 20px; overflow-y: auto; background-color: #1e293b; margin-bottom: 20px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
+        .message { margin-bottom: 15px; line-height: 1.5; }
+        .user-msg { color: #38bdf8; }
+        .ai-msg { color: #10b981; }
+        .system-alert { color: #f59e0b; font-style: italic; background-color: rgba(245, 158, 11, 0.1); padding: 5px 10px; border-left: 3px solid #f59e0b; margin: 10px 0; display: inline-block; }
+        .verified-fact { color: #a855f7; font-weight: bold; }
+        #input-area { display: flex; gap: 10px; }
+        input[type="text"] { flex-grow: 1; padding: 12px; border-radius: 6px; border: 1px solid #334155; background-color: #0f172a; color: white; font-family: inherit; font-size: 16px; outline: none;}
+        input[type="text"]:focus { border-color: #38bdf8; }
+        button { padding: 12px 24px; border-radius: 6px; border: none; background-color: #38bdf8; color: #0f172a; font-weight: bold; cursor: pointer; transition: background-color 0.2s; font-family: inherit;}
+        button:hover { background-color: #0ea5e9; }
+        .loader { display: inline-block; width: 12px; height: 12px; border: 2px solid #f59e0b; border-bottom-color: transparent; border-radius: 50%; display: none; animation: rotation 1s linear infinite; margin-right: 8px; vertical-align: middle;}
+        @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <h2>NEXUS OS // Semantic Gateway</h2>
+    <div id="chat-box"></div>
+    
+    <div id="input-area">
+        <input type="text" id="prompt-input" placeholder="Ingresa tu consulta (ej. Cuál fue el revenue de Apple en 1982...)">
+        <button onclick="sendPrompt()" id="send-btn">Enviar</button>
+    </div>
+
+    <script>
+        const chatBox = document.getElementById('chat-box');
+        const inputField = document.getElementById('prompt-input');
+        const sendBtn = document.getElementById('send-btn');
+        
+        // Un ID de sesión simple para mantener el historial en el backend
+        const sessionId = "user_" + Math.random().toString(36).substring(7);
+
+        // Permitir enviar con Enter
+        inputField.addEventListener("keypress", function(event) {
+            if (event.key === "Enter") { event.preventDefault(); sendBtn.click(); }
+        });
+
+        async function sendPrompt() {
+            const prompt = inputField.value.trim();
+            if (!prompt) return;
+
+            // Bloquear input mientras responde
+            inputField.value = '';
+            inputField.disabled = true;
+            sendBtn.disabled = true;
+
+            // Dibujar mensaje del usuario
+            appendMessage('user-msg', '> USER: ' + prompt);
+            
+            // Contenedor para la respuesta de la IA
+            const aiContainer = document.createElement('div');
+            aiContainer.className = 'message ai-msg';
+            aiContainer.innerHTML = '> NEXUS: <span class="content"></span><span class="loader" id="current-loader"></span>';
+            chatBox.appendChild(aiContainer);
+            
+            const contentSpan = aiContainer.querySelector('.content');
+            const loader = aiContainer.querySelector('.loader');
+
+            try {
+                const response = await fetch('http://127.0.0.1:8000/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-session-id': sessionId
+                    },
+                    body: JSON.stringify({ prompt: prompt })
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder("utf-8");
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    const chunk = decoder.decode(value, { stream: true });
+                    
+                    // Lógica de Diseño Conductual: Interceptar las señales del backend para manipular la UI
+                    if (chunk.includes("*[Derivando a sistema LangGraph para verificación factual...]*")) {
+                        contentSpan.innerHTML += `<br><br><span class="system-alert">⚡ Interrupción por Incertidumbre. Derivando a Nodo RAG...</span><br>`;
+                        loader.style.display = 'inline-block'; // Mostrar spinner de "pensando"
+                        chatBox.scrollTop = chatBox.scrollHeight;
+                    } 
+                    else if (chunk.includes("[Dato verificado]:")) {
+                        loader.style.display = 'none'; // Ocultar spinner
+                        const cleanFact = chunk.replace("[Dato verificado]:", "").trim();
+                        contentSpan.innerHTML += `<span class="verified-fact"> [${cleanFact}]</span>`;
+                        chatBox.scrollTop = chatBox.scrollHeight;
+                    }
+                    else {
+                        // Flujo de texto normal
+                        contentSpan.innerHTML += chunk.replace(/\n/g, '<br>');
+                        chatBox.scrollTop = chatBox.scrollHeight;
+                    }
+                }
+            } catch (error) {
+                contentSpan.innerHTML += `<br><span style="color: red;">[Error de conexión con el Orquestador]</span>`;
+            } finally {
+                loader.style.display = 'none';
+                inputField.disabled = false;
+                sendBtn.disabled = false;
+                inputField.focus();
+            }
+        }
+
+        function appendMessage(className, text) {
+            const div = document.createElement('div');
+            div.className = 'message ' + className;
+            div.textContent = text;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+    </script>
+</body>
+</html>
